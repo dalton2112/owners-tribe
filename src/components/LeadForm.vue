@@ -96,7 +96,7 @@ const successText = computed(() => {
   if (props.kind === 'newsletter') {
     return confirmationRequired.value
       ? `You’re almost in${hi}. Check ${email.value} to confirm your subscription.`
-      : `You’re already subscribed${hi}. Watch ${email.value} for the next issue.`;
+      : `You’re subscribed${hi}. Watch ${email.value} for the next issue.`;
   }
   if (props.kind === 'waitlist') return `You’re on the list${hi}. We’ll email ${email.value} as soon as ${props.item.title} is available.`;
   return `Thanks${hi}. The ${props.item.title} is on its way to ${email.value}.`;

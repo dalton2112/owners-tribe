@@ -82,7 +82,7 @@ export default async function subscribe(req, res) {
   const contact = {
     email_channel: {
       email,
-      marketing_consent: { status: 'consented' }
+      marketing_consent: { status: 'confirmed' }
     },
     merge_fields: mergeFields,
     update_existing: true
