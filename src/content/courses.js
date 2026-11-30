@@ -2,6 +2,9 @@
 // Leave url empty to show a "Join the waitlist" form. Add the checkout or enrollment link
 // (Kajabi, Teachable, Thinkific, Stripe, and so on) to url and a price to price to start selling.
 export const COURSES = [
+  { id: 'start', number: 0, topic: 'Start', title: 'Idea to Open', price: '', url: '', page: '/courses/start',
+    desc: 'From picking the right idea to open for business: validate your offer, plan the money, form the LLC, set up the back office, and get your first customer.',
+    learn: ['Validate an idea with real customer conversations', 'Build the offer, price, plan, and 12-month cash forecast', 'Complete the legal, back-office, website, and sales setup'] },
   { id: 'clarity', number: 1, topic: 'Start here', title: 'Financial Clarity Fundamentals', price: '', url: '',
     desc: 'Learn to read your balance sheet, profit and loss statement, and cash flow with confidence, using one sample company from start to finish.',
     learn: ['What each financial statement tells you, in plain language', 'The questions to ask about every line', 'Warning signs to catch early'] },

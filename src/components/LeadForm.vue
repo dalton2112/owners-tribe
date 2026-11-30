@@ -53,6 +53,7 @@ const email = ref('');
 const error = ref('');
 const sending = ref(false);
 const done = ref(false);
+const confirmationRequired = ref(true);
 
 const note = computed(() => {
   if (props.kind === 'newsletter') return 'One email a week. Unsubscribe anytime.';
@@ -62,7 +63,11 @@ const note = computed(() => {
 
 const successText = computed(() => {
   const hi = name.value ? `, ${name.value}` : '';
-  if (props.kind === 'newsletter') return `You’re in${hi}. Watch your inbox for the next issue from The Owner’s Tribe.`;
+  if (props.kind === 'newsletter') {
+    return confirmationRequired.value
+      ? `You’re almost in${hi}. Check ${email.value} to confirm your subscription.`
+      : `You’re already subscribed${hi}. Watch ${email.value} for the next issue.`;
+  }
   if (props.kind === 'waitlist') return `You’re on the list${hi}. We’ll email ${email.value} as soon as ${props.item.title} is available.`;
   return `Thanks${hi}. The ${props.item.title} is on its way to ${email.value}.`;
 });
@@ -80,7 +85,8 @@ async function submit() {
   sending.value = true;
   try {
     const formName = props.item ? `${props.kind}:${props.item.id}` : props.kind;
-    await submitForm(formName, { name: name.value, email: email.value });
+    const result = await submitForm(formName, { name: name.value, email: email.value });
+    if (props.kind === 'newsletter') confirmationRequired.value = result.confirmationRequired;
     done.value = true;
   } catch (err) {
     error.value = 'The form didn’t send. Check your connection and try again.';

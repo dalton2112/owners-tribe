@@ -26,6 +26,7 @@ npm run preview   # serve the production build locally
 | `src/styles/main.css` | Brand colors and fonts (design tokens), light and dark mode, buttons, forms, and other shared styles. |
 | `src/router/` | Page routes, page titles, and scroll behavior. |
 | `src/services/forms.js` | Sends form submissions to your form service. |
+| `api/subscribe.js` | Vercel serverless endpoint for Mailchimp newsletter subscriptions. |
 | `src/assets/crest.webp` | The crest from the logo with a transparent background. |
 | `public/` | Favicon, Apple touch icon, and the Netlify redirect file. |
 
@@ -34,7 +35,7 @@ Each component keeps its own styles in a `<style>` block at the bottom of its `.
 ## Before launch
 
 1. **Links and email.** Fill in `src/config.js`: YouTube, Spotify, Apple Podcasts, iHeartRadio, Amazon Music, Instagram, LinkedIn, Facebook, and the contact email (info@theownerstribe.com is a stand-in). Empty links show a "coming soon" message.
-2. **Forms.** Set `formEndpoint` in `src/config.js` to a URL that accepts JSON, for example a Formspree form, a Zapier or Make webhook, or your CRM. Every form posts `{ form, page, submittedAt, ...fields }`, where `form` is `newsletter`, `download:<id>`, `waitlist:<id>`, `contact`, or `discovery-call`. Until it’s set, forms show their confirmation and log the submission to the browser console only.
+2. **Forms.** Newsletter signups go through `api/subscribe.js` to Mailchimp; configure `MAILCHIMP_API_KEY`, `MAILCHIMP_SERVER_PREFIX` (for example `us21`), and `MAILCHIMP_AUDIENCE_ID` in Vercel’s environment settings. The API key must stay server-side. New contacts use Mailchimp double opt-in and receive a confirmation email. Other forms post `{ form, page, submittedAt, ...fields }` to `formEndpoint` in `src/config.js`, which can be a Formspree form, a Zapier or Make webhook, or your CRM.
 3. **Calendly.** Set `calendlyUrl` to show the live Calendly calendar on the Contact page instead of the built-in booking request form.
 4. **YouTube video library.** Set `VITE_YOUTUBE_API_KEY` and `VITE_YOUTUBE_CHANNEL_ID` in `.env` to load the channel’s latest public videos on the Podcast page. Restrict the API key to the YouTube Data API v3 and your site’s referrers. The sample episode details in `src/content/episodes.js` are still used by related course and guest links.
 5. **Courses.** In `src/content/courses.js`, add each course’s enrollment or checkout link to `url` and its price to `price`. A course with no link shows a "Join the waitlist" form instead of a buy button.
@@ -74,10 +75,10 @@ The Services page (`/services`) follows the Owner’s Tribe website setup guide.
 
 ## Deploying
 
-Run `npm run build` and upload the `dist` folder, or connect the repository to your host.
+Run `npm run build` and upload the `dist` folder, or connect the repository to your host. The Mailchimp API endpoint requires Vercel Functions; for local API testing, use `vercel dev` with the Mailchimp environment variables set.
 
-- **Netlify:** works as is (`public/_redirects` is included). Build command `npm run build`, publish directory `dist`.
-- **Vercel:** works as is (`vercel.json` is included).
+- **Netlify:** the static site works as is (`public/_redirects` is included), but `api/subscribe.js` must be ported to a Netlify Function for Mailchimp signup. Build command `npm run build`, publish directory `dist`.
+- **Vercel:** the site and Mailchimp API function deploy together (`vercel.json` is included). Add the three Mailchimp environment variables in the project settings before enabling newsletter signup.
 - **Other hosts:** set up a rewrite so every path serves `index.html`. Without it, refreshing a page like `/podcast` returns a 404.
 - **GitHub Pages or a host without rewrites:** in `src/router/index.js`, replace `createWebHistory` with `createWebHashHistory`. Addresses then look like `/#/podcast`.
 - **Hosting in a subfolder:** set `base` in `vite.config.js`, for example `base: '/tribe/'`.
