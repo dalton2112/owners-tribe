@@ -192,6 +192,7 @@ ul { margin: 0; }
 .form-row { display: grid; gap: 14px; }
 @media (min-width: 560px) {
   .form-row.two { grid-template-columns: 1fr 1fr; }
+  .form-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .field .opt { font-weight: 500; color: var(--muted); }
 input, select, textarea {

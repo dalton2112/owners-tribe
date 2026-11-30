@@ -49,7 +49,13 @@ export const CONFIG = {
   // Public contact email. This is a stand-in until the real address is set.
   email: 'info@theownerstribe.com',
 
+  // Number of bookable dates to offer in the built-in calendar.
+  bookingDaysAhead: 90,
+
+  // Weekdays offered for booking: Sun, Mon, Tue, Wed, Thu, Fri, Sat.
+  bookingWeekdays: ['Mon', 'Tue', 'Wed', 'Thu'],
+
   // Times offered in the built-in booking request form, and an optional time zone label.
-  callTimes: ['9:00 AM', '10:30 AM', '1:00 PM', '2:30 PM', '4:00 PM'],
-  timeZoneLabel: ''
+  callTimes: ['9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '12:00 PM', '12:30 PM', '1:00 PM', '1:30 PM', '2:00 PM', '2:30 PM', '3:00 PM', '3:30 PM', '4:00 PM'],
+  timeZoneLabel: 'EST UTC-5'
 };

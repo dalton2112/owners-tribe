@@ -2,7 +2,7 @@
   <div>
     <PageHero
       title="Book a Strategy Call"
-      lede="Choose a weekday and time that works for you, then share a few details so we can prepare for the conversation."
+      lede="Choose an available day and time that works for you, then share a few details so we can prepare for the conversation."
     />
     <section class="section">
       <div class="wrap booking-wrap">

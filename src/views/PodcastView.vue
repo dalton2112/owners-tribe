@@ -25,16 +25,24 @@
           </RouterLink>
         </div>
         <div v-if="featured" class="feature-video-info">
-          <div class="feature-description">
-            <template v-for="(block, index) in featuredDescription" :key="index">
-              <p v-if="block.type === 'paragraph'">{{ block.text }}</p>
-              <component :is="block.type === 'ordered' ? 'ol' : 'ul'" v-else>
-                <li v-for="(item, itemIndex) in block.items" :key="itemIndex">{{ item }}</li>
-              </component>
-            </template>
-            <p v-if="!featuredDescription.length" class="muted">Watch the latest video from The Owner’s Tribe.</p>
+          <div
+            id="featured-description"
+            class="feature-description"
+            :class="{ 'is-collapsed': featuredDescriptionIsLong && !featuredDescriptionExpanded }"
+          >
+            {{ featured.description || 'Watch the latest video from The Owner’s Tribe.' }}
           </div>
-          <div class="cta-row">
+          <div class="cta-row feature-actions">
+            <button
+              v-if="featuredDescriptionIsLong"
+              class="btn btn-outline btn-sm"
+              type="button"
+              aria-controls="featured-description"
+              :aria-expanded="featuredDescriptionExpanded"
+              @click="featuredDescriptionExpanded = !featuredDescriptionExpanded"
+            >
+              {{ featuredDescriptionExpanded ? 'See less' : 'See more' }}
+            </button>
             <RouterLink class="btn btn-outline" :to="youtubeVideoLink(featured)">Play video</RouterLink>
           </div>
         </div>
@@ -123,7 +131,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import CtaBand from '@/components/CtaBand.vue';
 import PageHero from '@/components/PageHero.vue';
@@ -142,50 +150,9 @@ const query = ref('');
 const { videos, loading, error, hasMore, fetchVideos } = useYoutubeChannel();
 const featured = computed(() => videos.value[0]);
 const feedError = computed(() => error.value);
-const featuredDescription = computed(() => parseVideoDescription(featured.value?.description));
-
-function parseVideoDescription(description = '') {
-  const blocks = [];
-  let paragraph = [];
-  let list = null;
-
-  const flushParagraph = () => {
-    if (paragraph.length) blocks.push({ type: 'paragraph', text: paragraph.join(' ') });
-    paragraph = [];
-  };
-  const flushList = () => {
-    if (list) blocks.push(list);
-    list = null;
-  };
-
-  for (const line of description.split(/\r?\n/).map((text) => text.trim())) {
-    if (!line) {
-      flushParagraph();
-      flushList();
-      continue;
-    }
-
-    const bullet = line.match(/^(?:[-*•▪◦]\s+)(.+)$/);
-    const numbered = line.match(/^\d+[.)]\s+(.+)$/);
-    if (bullet || numbered) {
-      flushParagraph();
-      const type = numbered ? 'ordered' : 'unordered';
-      if (list?.type !== type) {
-        flushList();
-        list = { type, items: [] };
-      }
-      list.items.push((bullet || numbered)[1]);
-      continue;
-    }
-
-    flushList();
-    paragraph.push(line);
-  }
-
-  flushParagraph();
-  flushList();
-  return blocks;
-}
+const featuredDescriptionIsLong = computed(() => (featured.value?.description?.trim().length || 0) > 360);
+const featuredDescriptionExpanded = ref(false);
+watch(() => featured.value?.id, () => { featuredDescriptionExpanded.value = false; });
 
 const filteredVideos = computed(() => {
   const q = query.value.trim().toLowerCase();
@@ -198,16 +165,14 @@ if (channelId) fetchVideos(channelId);
 </script>
 
 <style>
-.feature-ep { display: grid; gap: 40px; align-items: center; }
-@media (min-width: 940px) {
-  .feature-ep { grid-template-columns: 1.25fr 1fr; gap: 56px; }
-}
+.feature-ep { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
+.feature-video, .feature-video-info { min-width: 0; }
 .feature-video h2 { margin-bottom: 16px; }
-.feature-description { display: grid; gap: 14px; color: var(--muted); line-height: 1.65; }
-.feature-description p, .feature-description ul, .feature-description ol { margin: 0; }
-.feature-description ul, .feature-description ol { padding-left: 1.4rem; }
-.feature-description li + li { margin-top: 6px; }
-.feature-video-info .cta-row { margin-top: 22px; }
+.feature-video-thumbnail { width: 100%; aspect-ratio: 16 / 9; border-radius: 20px; }
+.feature-video-info { width: 100%; }
+.feature-description { color: var(--muted); line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+.feature-description.is-collapsed { max-height: 8.25em; overflow: hidden; mask-image: linear-gradient(to bottom, #000 72%, transparent); }
+.feature-video-info .feature-actions { align-items: center; margin-top: 18px; }
 .toolbar { display: grid; gap: 20px; margin-bottom: 8px; }
 .search { position: relative; max-width: 440px; width: 100%; }
 .search svg {

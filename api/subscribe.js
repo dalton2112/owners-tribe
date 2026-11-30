@@ -58,7 +58,10 @@ export default async function subscribe(req, res) {
   }
 
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-  const name = typeof body.name === 'string' ? body.name.trim().slice(0, 100) : '';
+  const firstName = typeof body.firstName === 'string'
+    ? body.firstName.trim().slice(0, 100)
+    : typeof body.name === 'string' ? body.name.trim().slice(0, 100) : '';
+  const lastName = typeof body.lastName === 'string' ? body.lastName.trim().slice(0, 100) : '';
   if (!EMAIL_PATTERN.test(email)) {
     return respond(res, 400, { error: 'Enter a valid email address.' });
   }
@@ -73,10 +76,14 @@ export default async function subscribe(req, res) {
 
   const subscriberHash = createHash('md5').update(email).digest('hex');
   const url = `https://${serverPrefix}.api.mailchimp.com/3.0/lists/${encodeURIComponent(audienceId)}/members/${subscriberHash}`;
+  const mergeFields = {
+    ...(firstName ? { FNAME: firstName } : {}),
+    ...(lastName ? { LNAME: lastName } : {})
+  };
   const member = {
     email_address: email,
     status_if_new: 'pending',
-    ...(name ? { merge_fields: { FNAME: name } } : {})
+    ...(Object.keys(mergeFields).length ? { merge_fields: mergeFields } : {})
   };
 
   let mailchimpResponse;

@@ -1,68 +1,95 @@
 <template>
   <div class="booking">
     <form v-if="!done" class="stack-form" novalidate @submit.prevent="submit">
-      <fieldset class="fs">
-        <legend>Choose a day</legend>
-        <div class="calendar">
-          <div class="calendar-header">
-            <button
-              class="calendar-nav previous"
-              type="button"
-              aria-label="Previous month"
-              :disabled="!canGoPrevious"
-              @click="changeMonth(-1)"
-            >
-              <AppIcon name="arrow" :size="16" />
-            </button>
-            <h3 aria-live="polite">{{ monthLabel }}</h3>
-            <button
-              class="calendar-nav"
-              type="button"
-              aria-label="Next month"
-              :disabled="!canGoNext"
-              @click="changeMonth(1)"
-            >
-              <AppIcon name="arrow" :size="16" />
-            </button>
-          </div>
-          <div class="calendar-weekdays" aria-hidden="true">
-            <span v-for="weekday in WEEKDAYS" :key="weekday">{{ weekday }}</span>
-          </div>
-          <div class="calendar-grid">
-            <span v-for="cell in calendarCells" :key="cell.key" class="calendar-cell">
-              <button
-                v-if="cell.date"
-                class="calendar-date"
-                type="button"
-                :disabled="!cell.available"
-                :aria-label="cell.label"
-                :aria-pressed="day === cell.key"
-                @click="pickDay(cell.key)"
+      <fieldset class="fs schedule-fieldset">
+        <legend>Choose a date and time</legend>
+        <div class="schedule-panel">
+          <section class="schedule-step" aria-labelledby="bk-day-heading">
+            <div class="schedule-step-heading">
+              <span class="schedule-step-number">1</span>
+              <div>
+                <h3 id="bk-day-heading">Choose a day</h3>
+                <p>Select an available day.</p>
+              </div>
+            </div>
+            <div class="calendar">
+              <div class="calendar-header">
+                <button
+                  class="calendar-nav previous"
+                  type="button"
+                  aria-label="Previous month"
+                  :disabled="!canGoPrevious"
+                  @click="changeMonth(-1)"
+                >
+                  <AppIcon name="arrow" :size="16" />
+                </button>
+                <h4 aria-live="polite">{{ monthLabel }}</h4>
+                <button
+                  class="calendar-nav"
+                  type="button"
+                  aria-label="Next month"
+                  :disabled="!canGoNext"
+                  @click="changeMonth(1)"
+                >
+                  <AppIcon name="arrow" :size="16" />
+                </button>
+              </div>
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span v-for="weekday in WEEKDAYS" :key="weekday">{{ weekday }}</span>
+              </div>
+              <div class="calendar-grid">
+                <span v-for="cell in calendarCells" :key="cell.key" class="calendar-cell">
+                  <button
+                    v-if="cell.date"
+                    class="calendar-date"
+                    type="button"
+                    :disabled="!cell.available"
+                    :aria-label="cell.label"
+                    :aria-pressed="day === cell.key"
+                    @click="pickDay(cell.key)"
+                  >
+                    {{ cell.date.getDate() }}
+                  </button>
+                </span>
+              </div>
+            </div>
+            <p v-if="day" class="schedule-selection" aria-live="polite">
+              <AppIcon name="check" :size="16" />{{ chosenLabel }}
+            </p>
+            <p v-if="e.day" id="bk-day-err" class="field-error">{{ e.day }}</p>
+          </section>
+
+          <section class="schedule-step" :class="{ 'is-locked': !day }" aria-labelledby="bk-time-heading">
+            <div class="schedule-step-heading">
+              <span class="schedule-step-number">2</span>
+              <div>
+                <h3 id="bk-time-heading">
+                  Choose a time<span v-if="CONFIG.timeZoneLabel" class="opt"> ({{ CONFIG.timeZoneLabel }})</span>
+                </h3>
+                <p>{{ day ? 'Available times for your selected day.' : 'Choose a day first to see available times.' }}</p>
+              </div>
+            </div>
+            <div class="time-select">
+              <label class="sr-only" for="bk-time">Choose an available time</label>
+              <select
+                id="bk-time"
+                :value="time"
+                :disabled="!day"
+                :aria-invalid="e.time ? 'true' : null"
+                :aria-describedby="e.time ? 'bk-time-err' : null"
+                @change="pickTime($event.target.value)"
               >
-                {{ cell.date.getDate() }}
-              </button>
-            </span>
-          </div>
+                <option value="" disabled>{{ day ? 'Choose an available time' : 'Choose a day first' }}</option>
+                <option v-for="t in CONFIG.callTimes" :key="t" :value="t">{{ t }}</option>
+              </select>
+              <span class="time-select-chevron" aria-hidden="true"></span>
+            </div>
+            <p v-if="e.time" id="bk-time-err" class="field-error">{{ e.time }}</p>
+            <p v-if="time" class="schedule-selection time-selection" aria-live="polite">
+              <AppIcon name="clock" :size="16" />{{ time }}<span v-if="CONFIG.timeZoneLabel">{{ CONFIG.timeZoneLabel }}</span>
+            </p>
+          </section>
         </div>
-        <p v-if="e.day" class="field-error">{{ e.day }}</p>
-      </fieldset>
-      <fieldset class="fs">
-        <legend>
-          Choose a time<span v-if="CONFIG.timeZoneLabel" class="opt"> ({{ CONFIG.timeZoneLabel }})</span>
-        </legend>
-        <div class="times">
-          <button
-            v-for="t in CONFIG.callTimes"
-            :key="t"
-            type="button"
-            class="time"
-            :aria-pressed="time === t"
-            @click="pickTime(t)"
-          >
-            {{ t }}
-          </button>
-        </div>
-        <p v-if="e.time" class="field-error">{{ e.time }}</p>
       </fieldset>
       <div class="form-row two">
         <div class="field">
@@ -149,6 +176,21 @@ const sending = ref(false);
 const sendError = ref('');
 const done = ref(false);
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const bookingDaysAhead = CONFIG.bookingDaysAhead;
+const bookingWeekdays = CONFIG.bookingWeekdays;
+
+if (!Number.isSafeInteger(bookingDaysAhead) || bookingDaysAhead < 1) {
+  throw new RangeError('CONFIG.bookingDaysAhead must be a positive whole number.');
+}
+if (
+  !Array.isArray(bookingWeekdays) ||
+  bookingWeekdays.length === 0 ||
+  bookingWeekdays.some((weekday) => !WEEKDAYS.includes(weekday)) ||
+  new Set(bookingWeekdays).size !== bookingWeekdays.length
+) {
+  throw new RangeError('CONFIG.bookingWeekdays must contain unique weekday abbreviations from Sun to Sat.');
+}
+const bookingWeekdayIndices = new Set(bookingWeekdays.map((weekday) => WEEKDAYS.indexOf(weekday)));
 
 const dateKey = (date) => {
   const year = date.getFullYear();
@@ -161,10 +203,10 @@ const days = computed(() => {
   const out = [];
   const d = new Date();
   d.setHours(12, 0, 0, 0);
-  while (out.length < 10) {
+  while (out.length < bookingDaysAhead) {
     d.setDate(d.getDate() + 1);
     const weekday = d.getDay();
-    if (weekday !== 0 && weekday !== 6) {
+    if (bookingWeekdayIndices.has(weekday)) {
       out.push({
         key: dateKey(d),
         date: new Date(d),
@@ -226,6 +268,7 @@ function changeMonth(offset) {
 }
 
 function pickDay(key) {
+  if (day.value !== key) time.value = '';
   day.value = key;
   e.value = { ...e.value, day: '' };
 }
@@ -267,16 +310,27 @@ function reset() {
 .field label, .fs legend { display: block; font-weight: 700; font-size: 0.88rem; margin-bottom: 6px; color: var(--heading); }
 .fs { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; }
 .fs:first-child legend { margin-bottom: 12px; text-align: center; font-size: 1rem; }
+.schedule-fieldset { margin-bottom: 4px; }
+.fs.schedule-fieldset:first-child > legend { margin-bottom: 12px; text-align: left; font-size: 1rem; }
+.schedule-panel { display: grid; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.schedule-step { min-width: 0; padding: clamp(18px, 2.5vw, 28px); }
+.schedule-step + .schedule-step { border-top: 1px solid var(--border); }
+.schedule-step-heading { display: flex; align-items: center; gap: 12px; }
+.schedule-step-number {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--band); color: #FFFFFF; font-weight: 800;
+}
+.schedule-step-heading h3 { margin: 0 0 3px; color: var(--heading); font-size: 1.02rem; }
+.schedule-step-heading p { margin: 0; color: var(--muted); font-size: 0.88rem; }
 .calendar {
-  width: 100%; max-width: 420px; margin-inline: auto; padding: 20px;
-  border: 1px solid var(--border); border-radius: 22px; background: var(--surface);
-  box-shadow: 0 14px 36px rgba(10, 28, 51, 0.09);
+  width: 100%; max-width: 420px; margin: 18px auto 0; padding: 16px;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2);
 }
 .calendar-header {
   display: flex; align-items: center; justify-content: space-between;
   margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
 }
-.calendar-header h3 { margin: 0; color: var(--heading); font-size: 1.12rem; font-weight: 800; }
+.calendar-header h4 { margin: 0; color: var(--heading); font-size: 1.05rem; font-weight: 800; }
 .calendar-nav {
   display: grid; place-items: center; width: 38px; height: 38px; padding: 0;
   border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--heading); cursor: pointer;
@@ -298,16 +352,31 @@ function reset() {
 .calendar-date:disabled { color: var(--muted); cursor: not-allowed; }
 .calendar-date:not(:disabled) { border-color: rgba(217, 164, 65, 0.28); background: rgba(217, 164, 65, 0.08); }
 .calendar-date:not(:disabled):hover { transform: scale(1.08); border-color: var(--gold); background: rgba(217, 164, 65, 0.2); }
-.time {
-  border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
-  border-radius: 12px; cursor: pointer; font-weight: 600;
+.calendar-date[aria-pressed="true"] { background: var(--band); border-color: var(--band); color: #FFFFFF; }
+.schedule-selection { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; color: var(--heading); font-size: 0.9rem; font-weight: 650; }
+.schedule-selection svg { flex: none; color: var(--teal); }
+.time-selection span { color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+.time-select { position: relative; margin-top: 20px; }
+.time-select select {
+  appearance: none; padding: 14px 48px 14px 16px; border: 1.5px solid var(--border); border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface), var(--field)); color: var(--heading); font-weight: 650;
+  cursor: pointer; box-shadow: 0 8px 20px rgba(10, 28, 51, 0.06);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.times { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
-.time { padding: 11px 8px; font-size: 0.94rem; }
-.time:hover { border-color: var(--heading); }
-.calendar-date[aria-pressed="true"], .time[aria-pressed="true"] { background: var(--band); border-color: var(--band); color: #FFFFFF; }
+.time-select select:hover { border-color: var(--gold); box-shadow: 0 10px 24px rgba(10, 28, 51, 0.1); }
+.time-select select:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; border-color: var(--teal); }
+.time-select select:disabled { border-color: var(--border); background: var(--surface-2); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+.time-select-chevron {
+  position: absolute; top: 50%; right: 18px; width: 9px; height: 9px; border-right: 2px solid var(--link);
+  border-bottom: 2px solid var(--link); transform: translateY(-70%) rotate(45deg); pointer-events: none;
+}
 .booking-success { border: 1px solid rgba(217, 164, 65, 0.35); background: rgba(124, 202, 93, 0.096); color: var(--heading); }
 .booking-success svg { color: var(--gold); }
 .booking-notice { color: var(--muted); font-size: 0.9rem; }
 .booking-notice a { color: var(--link); }
+@media (min-width: 760px) {
+  .schedule-panel { grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.85fr); }
+  .schedule-step + .schedule-step { border-top: 0; border-left: 1px solid var(--border); }
+  .schedule-step.is-locked { background: linear-gradient(145deg, var(--surface), var(--surface-2)); }
+}
 </style>
