@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 const MAX_BODY_BYTES = 16 * 1024;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -65,37 +63,41 @@ export default async function subscribe(req, res) {
   if (!EMAIL_PATTERN.test(email)) {
     return respond(res, 400, { error: 'Enter a valid email address.' });
   }
+  if (!firstName || !lastName) {
+    return respond(res, 400, { error: 'First name and last name are required.' });
+  }
 
   const apiKey = process.env.MAILCHIMP_API_KEY?.trim();
-  const serverPrefix = process.env.MAILCHIMP_SERVER_PREFIX?.trim();
   const audienceId = process.env.MAILCHIMP_AUDIENCE_ID?.trim();
-  if (!apiKey || !serverPrefix || !audienceId || !/^[a-z0-9]+$/i.test(serverPrefix)) {
+  if (!apiKey || !audienceId) {
     console.error('[mailchimp] Required Mailchimp environment variables are missing or invalid.');
     return respond(res, 503, { error: 'Newsletter signup is not configured.' });
   }
 
-  const subscriberHash = createHash('md5').update(email).digest('hex');
-  const url = `https://${serverPrefix}.api.mailchimp.com/3.0/lists/${encodeURIComponent(audienceId)}/members/${subscriberHash}`;
+  const url = `https://api.mailchimp.com/3.0/audiences/${encodeURIComponent(audienceId)}/contacts?data_mode=live`;
   const mergeFields = {
     ...(firstName ? { FNAME: firstName } : {}),
     ...(lastName ? { LNAME: lastName } : {})
   };
-  const member = {
-    email_address: email,
-    status_if_new: 'pending',
-    ...(Object.keys(mergeFields).length ? { merge_fields: mergeFields } : {})
+  const contact = {
+    email_channel: {
+      email,
+      marketing_consent: { status: 'consented' }
+    },
+    merge_fields: mergeFields,
+    update_existing: true
   };
 
   let mailchimpResponse;
   try {
     mailchimpResponse = await fetch(url, {
-      method: 'PUT',
+      method: 'POST',
       headers: {
-        Authorization: `Basic ${Buffer.from(`owners-tribe:${apiKey}`).toString('base64')}`,
+        Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
         Accept: 'application/json'
       },
-      body: JSON.stringify(member),
+      body: JSON.stringify(contact),
       signal: AbortSignal.timeout(10000)
     });
   } catch (error) {
@@ -121,5 +123,11 @@ export default async function subscribe(req, res) {
     return respond(res, 502, { error: 'Could not subscribe right now. Please try again.' });
   }
 
-  return respond(res, 200, { ok: true, confirmationRequired: result.status === 'pending' });
+  const subscriptionStatus = result.email_channel?.effective_subscription_status?.value;
+  if (subscriptionStatus !== 'pending' && subscriptionStatus !== 'subscribed') {
+    console.error('[mailchimp] Contact created with unexpected email subscription status:', subscriptionStatus || 'missing');
+    return respond(res, 502, { error: 'Mailchimp did not confirm the newsletter subscription.' });
+  }
+
+  return respond(res, 200, { ok: true, confirmationRequired: subscriptionStatus === 'pending' });
 }
