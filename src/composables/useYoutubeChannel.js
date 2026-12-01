@@ -9,6 +9,16 @@ export function useYoutubeChannel() {
 
   const API_KEY = import.meta.env.VITE_YOUTUBE_API_KEY
   const BASE_URL = 'https://www.googleapis.com/youtube/v3'
+  const SHORTS_MAX_DURATION_SECONDS = 3 * 60
+
+  const parseDurationSeconds = (duration) => {
+    const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(duration || '')
+    if (!match) return null
+
+    return (Number(match[1] || 0) * 60 * 60)
+      + (Number(match[2] || 0) * 60)
+      + Number(match[3] || 0)
+  }
 
   const fetchUploadsPlaylistId = async (channelId) => {
     const params = new URLSearchParams({
@@ -52,7 +62,7 @@ export function useYoutubeChannel() {
       if (!res.ok) throw new Error('Failed to fetch videos')
       console.log('res', res)
       const data = await res.json()
-      const newVideos = (data.items || [])
+      const playlistVideos = (data.items || [])
         .map((item) => {
           const snippet = item.snippet
           const id = snippet?.resourceId?.videoId
@@ -67,6 +77,28 @@ export function useYoutubeChannel() {
           }
         })
         .filter(Boolean)
+
+      const videoIds = playlistVideos.map((video) => video.id)
+      const newVideos = []
+      if (videoIds.length) {
+        const detailsParams = new URLSearchParams({
+          part: 'contentDetails',
+          id: videoIds.join(','),
+          key: API_KEY
+        })
+        const detailsRes = await fetch(`${BASE_URL}/videos?${detailsParams}`)
+        if (!detailsRes.ok) throw new Error('Failed to fetch video details')
+
+        const detailsData = await detailsRes.json()
+        const durations = new Map(
+          (detailsData.items || []).map((item) => [item.id, parseDurationSeconds(item.contentDetails?.duration)])
+        )
+
+        newVideos.push(...playlistVideos.filter((video) => {
+          const duration = durations.get(video.id)
+          return duration != null && duration > SHORTS_MAX_DURATION_SECONDS
+        }))
+      }
 
       if (loadMore) {
         videos.value = [...videos.value, ...newVideos]
